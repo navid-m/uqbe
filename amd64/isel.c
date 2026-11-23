@@ -392,10 +392,9 @@ genudivq(DSeq *s, Ref x, int cls, uint64_t d, Fn *fn)
 	if (cls == Kl) {
 		xl = x;
 		dsadd(s, Ocopy, Kl, TMP(RAX), x, R);
-		dsadd(s, Ocopy, Kl, R, TMP(RAX), R);
-		dsadd(s, Ocopy, Kl, TMP(RDX), getcon(0, fn), R);
 		t = newtmp("divc", Kl, fn);
-		dsadd(s, Oxmulhu, Kl, R, mt, R);
+		dsadd(s, Oxmulhu, Kl, TMP(RDX), mt, R);
+		dsadd(s, Ocopy, Kl, R, TMP(RAX), R);
 		dsadd(s, Ocopy, Kl, t, TMP(RDX), R);
 	} else {
 		xl = newtmp("divc", Kl, fn);

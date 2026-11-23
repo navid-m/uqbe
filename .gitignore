@@ -1,3 +1,5 @@
+src-out
+.DS_Store
 *.o
 qbe
 config.h
