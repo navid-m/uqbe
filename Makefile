@@ -20,10 +20,19 @@ CFLAGS   = -std=c99 -g -Wall -Wextra -Wpedantic
 qbe: $(OBJ)
 	$(CC) $(LDFLAGS) $(OBJ) -o $@
 
+LIBCOMMOBJ = util.o parse.o abi.o cfg.o mem.o ssa.o alias.o load.o copy.o \
+             fold.o gvn.o gcm.o simpl.o ifopt.o live.o spill.o rega.o emit.o \
+             getopt.o libqbe.o
+LIBQBE = $(LIBCOMMOBJ) $(AMD64OBJ) $(ARM64OBJ) $(RV64OBJ)
+
+libqbe.a: $(LIBQBE)
+	ar cr $@ $(LIBQBE)
+
 .c.o:
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJ): all.h ops.h
+libqbe.o: all.h ops.h libqbe.h
 $(AMD64OBJ): amd64/all.h
 $(ARM64OBJ): arm64/all.h
 $(RV64OBJ): rv64/all.h
@@ -80,7 +89,7 @@ uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/qbe"
 
 clean:
-	rm -f *.o */*.o qbe
+	rm -f *.o */*.o qbe libqbe.a
 
 clean-gen: clean
 	rm -f config.h
