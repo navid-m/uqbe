@@ -183,6 +183,47 @@ selcmp(Ref arg[2], int k, Fn *fn)
 	return swap;
 }
 
+/* Return 1 when r can be encoded directly as the second operand of op.
+ * This mirrors the operand printing in emit.c so we never hand the emitter
+ * a constant it cannot encode (which would trip its assertions).
+ */
+static int
+immok(uint op, Ref r, int k, Fn *fn)
+{
+	Con *c;
+	int64_t sn;
+	uint64_t n;
+
+	if (rtype(r) != RCon)
+		return 0;
+	c = &fn->con[r.val];
+	if (c->type != CBits)
+		return 0;
+	n = c->bits.i;
+	sn = (int64_t)n;
+	if (sn < 0)
+		return 0;
+	switch (op) {
+	case Oadd:
+	case Osub:
+		if (n >> 24)
+			return 0;
+		if (n & 0xfff000)
+			return !(n & ~0xfff000ull);
+		return 1;
+	case Oand:
+	case Oor:
+	case Oxor:
+		return arm64_logimm(n, k);
+	case Oshl:
+	case Oshr:
+	case Osar:
+		return n < (uint64_t)(k == Kw ? 32 : 64);
+	default:
+		return 0;
+	}
+}
+
 static int
 callable(Ref r, Fn *fn)
 {
@@ -227,10 +268,18 @@ sel(Ins i, Fn *fn)
 		return;
 	}
 	if (i.op != Onop) {
+		int k0, k1;
+
+		k0 = argcls(&i, 0);
+		k1 = argcls(&i, 1);
 		emiti(i);
 		iarg = curi->arg; /* fixarg() can change curi */
-		fixarg(&iarg[0], argcls(&i, 0), 0, fn);
-		fixarg(&iarg[1], argcls(&i, 1), 0, fn);
+		fixarg(&iarg[0], k0, 0, fn);
+		/* Keep small integer constants in the instruction instead of
+		 * materializing them into a register first.
+		 */
+		if (!immok(i.op, curi->arg[1], k1, fn))
+			fixarg(&iarg[1], k1, 0, fn);
 	}
 }
 

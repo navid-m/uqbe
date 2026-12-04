@@ -1,0 +1,37 @@
+# immediate operand selection on arm64 (and ordinary arithmetic elsewhere)
+
+export function w $f(w %x) {
+@start
+	%a =w sub %x, 1
+	%b =w sub %x, 2
+	%c =w sub %x, 4096
+	%d =w add %x, 3
+	%e =w and %x, 255
+	%f =w or %x, 16
+	%g =w xor %x, 3
+	%h =w shl %x, 3
+	%i =w shr %x, 2
+	%j =w sar %x, 1
+	%u0 =w or %x, 65537
+	%u1 =w and %x, 65535
+	%u2 =w xor %x, 4096
+	%s0 =w add %a, %b
+	%s1 =w add %s0, %c
+	%s2 =w add %s1, %d
+	%s3 =w add %s2, %e
+	%s4 =w add %s3, %f
+	%s5 =w add %s4, %g
+	%s6 =w add %s5, %h
+	%s7 =w add %s6, %i
+	%s8 =w add %s7, %j
+	%s9 =w add %s8, %u0
+	%s10 =w add %s9, %u1
+	%s11 =w add %s10, %u2
+	%ok =w ceqw %s11, 67431
+	ret %ok
+}
+
+# >>> driver
+# extern int f(int);
+# int main(void) { return !(f(100) == 1); }
+# <<<

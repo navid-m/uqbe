@@ -248,7 +248,13 @@ emitf(char *s, Ins *i, E *e)
 				pc = &e->fn->con[r.val];
 				n = pc->bits.i;
 				assert(pc->type == CBits);
-				if (n >> 24) {
+				if (i->op == Oand || i->op == Oor || i->op == Oxor) {
+					/* logical immediates use the bitmask encoding,
+					 * not the add/sub shifted-12 syntax.
+					 */
+					assert(arm64_logimm(n, k));
+					fprintf(e->f, "#%"PRIu64, n);
+				} else if (n >> 24) {
 					assert(arm64_logimm(n, k));
 					fprintf(e->f, "#%"PRIu64, n);
 				} else if (n & 0xfff000) {
@@ -587,7 +593,7 @@ arm64_emitfn(Fn *fn, FILE *out)
 
 	e = &(E){.f = out, .fn = fn};
 	if (T.apple)
-		e->fn->lnk.align = 4;
+		e->fn->lnk.align = 16;
 	emitfnlnk(e->fn->name, &e->fn->lnk, e->f);
 	fputs("\thint\t#34\n", e->f);
 	framelayout(e);
